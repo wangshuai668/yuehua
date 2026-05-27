@@ -1,32 +1,33 @@
 workflows:
   ios-build:
-    name: iOS 构建（爱思安装）
+    name: iOS Build (unsigned for sideload)
     instance_type: mac_mini_m2
     environment:
       flutter: stable
       xcode: latest
     scripts:
-      - name: 安装依赖
+      - name: Install dependencies
         script: flutter pub get
-      - name: 构建 iOS 无签名 IPA
+      - name: Build unsigned iOS IPA
         script: |
           flutter build ios --release --no-codesign
           mkdir -p build/ios/ipa/Payload
           cp -r build/ios/iphoneos/Runner.app build/ios/ipa/Payload/
           cd build/ios/ipa
-          zip -r 月华账本.ipa Payload/
+          zip -r yuehua.ipa Payload/
+          mv yuehua.ipa ../
     artifacts:
-      - build/ios/月华账本.ipa
+      - build/ios/yuehua.ipa
 
   android-build:
-    name: Android 构建
+    name: Android Build
     instance_type: mac_mini_m2
     environment:
       flutter: stable
     scripts:
-      - name: 安装依赖
+      - name: Install dependencies
         script: flutter pub get
-      - name: 构建 Android APK
+      - name: Build Android APK
         script: flutter build apk --release
     artifacts:
       - build/app/outputs/flutter-apk/*.apk
