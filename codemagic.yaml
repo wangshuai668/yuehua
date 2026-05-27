@@ -1,0 +1,32 @@
+workflows:
+  ios-build:
+    name: iOS 构建（爱思安装）
+    instance_type: mac_mini_m2
+    environment:
+      flutter: stable
+      xcode: latest
+    scripts:
+      - name: 安装依赖
+        script: flutter pub get
+      - name: 构建 iOS 无签名 IPA
+        script: |
+          flutter build ios --release --no-codesign
+          mkdir -p build/ios/ipa/Payload
+          cp -r build/ios/iphoneos/Runner.app build/ios/ipa/Payload/
+          cd build/ios/ipa
+          zip -r 月华账本.ipa Payload/
+    artifacts:
+      - build/ios/月华账本.ipa
+
+  android-build:
+    name: Android 构建
+    instance_type: mac_mini_m2
+    environment:
+      flutter: stable
+    scripts:
+      - name: 安装依赖
+        script: flutter pub get
+      - name: 构建 Android APK
+        script: flutter build apk --release
+    artifacts:
+      - build/app/outputs/flutter-apk/*.apk

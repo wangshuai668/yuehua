@@ -1,245 +1,305 @@
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-import 'dart:convert';
+import 'package:google_fonts/google_fonts.dart';
+import 'models/expense.dart';
+import 'services/storage_service.dart';
+import 'services/api_service.dart';
+import 'services/notification_service.dart';
+import 'pages/add_page.dart';
+import 'pages/statistics_page.dart';
+import 'pages/settings_page.dart';
 
-void main() {
-  runApp(const MyApp());
+const _paperBg = Color(0xFFFDF5E6);
+const _paperCard = Color(0xFFFFF8F0);
+const _inkBlack = Color(0xFF2C1810);
+const _inkDark = Color(0xFF3E2723);
+const _vermilion = Color(0xFFC41E3A);
+const _gold = Color(0xFFC9A96E);
+const _goldLight = Color(0xFFE8D5A3);
+const _border = Color(0xFFD4C5A9);
+
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await NotificationService.init();
+  await NotificationService.scheduleDailyReport();
+  runApp(const YuehuaApp());
 }
 
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+class YuehuaApp extends StatelessWidget {
+  const YuehuaApp({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final textTheme = GoogleFonts.notoSerifScTextTheme(
+      Theme.of(context).textTheme,
+    );
     return MaterialApp(
-      title: 'AI记账本',
+      title: '月华账本',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
-        useMaterial3: true,
-        brightness: Brightness.light,
+        scaffoldBackgroundColor: _paperBg,
+        textTheme: textTheme,
+        appBarTheme: AppBarTheme(
+          backgroundColor: _inkDark,
+          foregroundColor: _paperBg,
+          elevation: 0,
+          centerTitle: true,
+          titleTextStyle: GoogleFonts.zcoolXiaoWei(
+            fontSize: 22,
+            color: _paperBg,
+            letterSpacing: 4,
+          ),
+        ),
+        tabBarTheme: TabBarThemeData(
+          labelColor: _goldLight,
+          unselectedLabelColor: _paperBg.withValues(alpha: 0.6),
+          labelStyle: GoogleFonts.notoSerifSc(fontSize: 15, letterSpacing: 2),
+          unselectedLabelStyle: GoogleFonts.notoSerifSc(fontSize: 15, letterSpacing: 2),
+          indicatorColor: _gold,
+          indicatorSize: TabBarIndicatorSize.tab,
+        ),
+        cardTheme: CardThemeData(
+          color: _paperCard,
+          elevation: 2,
+          shadowColor: _inkBlack.withValues(alpha: 0.1),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(8),
+            side: const BorderSide(color: _border, width: 0.5),
+          ),
+        ),
+        inputDecorationTheme: InputDecorationTheme(
+          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          labelStyle: GoogleFonts.notoSerifSc(color: _inkDark.withValues(alpha: 0.7)),
+          hintStyle: GoogleFonts.notoSerifSc(color: _inkDark.withValues(alpha: 0.4)),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(8),
+            borderSide: const BorderSide(color: _vermilion, width: 1.5),
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(8),
+            borderSide: BorderSide(color: _border, width: 1),
+          ),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(8),
+          ),
+        ),
+        elevatedButtonTheme: ElevatedButtonThemeData(
+          style: ElevatedButton.styleFrom(
+            backgroundColor: _vermilion,
+            foregroundColor: _paperBg,
+            minimumSize: const Size(double.infinity, 48),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(8),
+            ),
+            textStyle: GoogleFonts.notoSerifSc(fontSize: 16, letterSpacing: 2),
+          ),
+        ),
+        textButtonTheme: TextButtonThemeData(
+          style: TextButton.styleFrom(
+            foregroundColor: _inkDark,
+            textStyle: GoogleFonts.notoSerifSc(fontSize: 14, letterSpacing: 1),
+          ),
+        ),
+        snackBarTheme: SnackBarThemeData(
+          backgroundColor: _inkDark,
+          contentTextStyle: GoogleFonts.notoSerifSc(color: _paperBg),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+          behavior: SnackBarBehavior.floating,
+        ),
+        dialogTheme: DialogThemeData(
+          backgroundColor: _paperBg,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+            side: const BorderSide(color: _border),
+          ),
+          titleTextStyle: GoogleFonts.notoSerifSc(
+            fontSize: 18,
+            color: _inkBlack,
+            fontWeight: FontWeight.bold,
+            letterSpacing: 2,
+          ),
+          contentTextStyle: GoogleFonts.notoSerifSc(
+            fontSize: 15,
+            color: _inkDark,
+            height: 1.6,
+          ),
+        ),
+        dividerTheme: const DividerThemeData(
+          color: _border,
+          thickness: 0.5,
+          space: 1,
+        ),
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: _vermilion,
+          surface: _paperBg,
+          primary: _vermilion,
+          secondary: _gold,
+        ),
       ),
-      home: const HomePage(),
+      home: const MainPage(),
     );
   }
 }
 
-// 首页
-class HomePage extends StatefulWidget {
-  const HomePage({super.key});
+class MainPage extends StatefulWidget {
+  const MainPage({super.key});
 
   @override
-  State<HomePage> createState() => _HomePageState();
+  State<MainPage> createState() => _MainPageState();
 }
 
-class _HomePageState extends State<HomePage> {
-  double total = 0;
-  List<Map> list = [];
+class _MainPageState extends State<MainPage> {
+  final StorageService _storage = StorageService();
+  final ApiService _api = ApiService();
 
-  // 读取数据
-  Future<void> loadData() async {
-    final prefs = await SharedPreferences.getInstance();
-    final data = prefs.getString('list');
-    if (data != null) {
-      List items = json.decode(data);
-      List<Map> newList = List<Map>.from(items);
-      double sum = 0;
-      for (var i in newList) {
-        sum += double.tryParse(i['money'].toString()) ?? 0;
-      }
-      setState(() {
-        list = newList;
-        total = sum;
-      });
-    }
-  }
+  List<Expense> expenseList = [];
+  double monthBudget = 1500;
+  int salaryPayDay = 1;
+  double usedMoney = 0;
+  String _selectedType = "餐饮";
+
+  final List<String> expenseType = ["餐饮", "购物", "交通", "娱乐", "医疗", "住房", "其他"];
+  final Map<String, Color> typeColor = {
+    "餐饮": const Color(0xFFC41E3A),
+    "购物": const Color(0xFFC9A96E),
+    "交通": const Color(0xFF5B7B6F),
+    "娱乐": const Color(0xFFD4A017),
+    "医疗": const Color(0xFF8B0000),
+    "住房": const Color(0xFF6B3A2A),
+    "其他": const Color(0xFF8B8378),
+  };
 
   @override
   void initState() {
     super.initState();
-    loadData();
+    _loadData();
   }
 
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text("AI记账本"),
-        centerTitle: true,
-      ),
-      body: Padding(
-        padding: const EdgeInsets.all(20.0),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Text(
-              "本月总支出：¥${total.toStringAsFixed(2)}",
-              style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 40),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-              children: [
-                btn(
-                  icon: Icons.add_circle,
-                  text: "记一笔",
-                  onTap: () async {
-                    await Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (_) => const AddPage()),
-                    );
-                    loadData();
-                  },
-                ),
-                btn(
-                  icon: Icons.list_alt,
-                  text: "账单",
-                  onTap: () async {
-                    await Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (_) => const ListPage()),
-                    );
-                    loadData();
-                  },
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget btn({
-    required IconData icon,
-    required String text,
-    required VoidCallback onTap,
-  }) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Column(
-        children: [
-          Icon(icon, size: 50, color: Colors.blue),
-          const SizedBox(height: 8),
-          Text(text),
-        ],
-      ),
-    );
-  }
-}
-
-// 记一笔
-class AddPage extends StatefulWidget {
-  const AddPage({super.key});
-
-  @override
-  State<AddPage> createState() => _AddPageState();
-}
-
-class _AddPageState extends State<AddPage> {
-  final moneyCtrl = TextEditingController();
-  final noteCtrl = TextEditingController();
-
-  Future<void> save() async {
-    final money = moneyCtrl.text.trim();
-    final note = noteCtrl.text.trim();
-    if (money.isEmpty) return;
-
-    final prefs = await SharedPreferences.getInstance();
-    final data = prefs.getString('list');
-    List list = [];
-    if (data != null) list = json.decode(data);
-
-    list.add({
-      'money': money,
-      'note': note,
-      'time': DateTime.now().toString().substring(0, 16),
+  Future<void> _loadData() async {
+    final data = await _storage.loadAll();
+    setState(() {
+      monthBudget = data["budget"];
+      salaryPayDay = data["payDay"];
+      expenseList = data["expenses"];
+      _calcUsedSum();
     });
-
-    await prefs.setString('list', json.encode(list));
-    Navigator.pop(context);
   }
 
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text("记一笔")),
-      body: Padding(
-        padding: const EdgeInsets.all(20.0),
-        child: Column(
-          children: [
-            TextField(
-              controller: moneyCtrl,
-              keyboardType: TextInputType.number,
-              decoration: const InputDecoration(
-                labelText: "金额",
-                border: OutlineInputBorder(),
-              ),
-            ),
-            const SizedBox(height: 20),
-            TextField(
-              controller: noteCtrl,
-              decoration: const InputDecoration(
-                labelText: "备注",
-                border: OutlineInputBorder(),
-              ),
-            ),
-            const SizedBox(height: 20),
-            ElevatedButton(
-              onPressed: save,
-              child: const Text("保存账单"),
-            ),
-          ],
-        ),
-      ),
-    );
+  void _calcUsedSum() {
+    usedMoney = expenseList.fold(0, (sum, e) => sum + e.amount);
   }
-}
 
-// 账单列表
-class ListPage extends StatefulWidget {
-  const ListPage({super.key});
+  void _addExpense(double money, String type, String desc) {
+    setState(() {
+      expenseList.add(Expense(
+        amount: money,
+        type: type,
+        desc: desc,
+        createTime: DateTime.now(),
+      ));
+      _calcUsedSum();
+    });
+    _storage.saveExpenses(expenseList);
+  }
 
-  @override
-  State<ListPage> createState() => _ListPageState();
-}
+  void _deleteExpense(Expense expense) {
+    setState(() {
+      expenseList.removeWhere((e) =>
+          e.createTime == expense.createTime &&
+          e.desc == expense.desc &&
+          e.amount == expense.amount);
+      _calcUsedSum();
+    });
+    _storage.saveExpenses(expenseList);
+  }
 
-class _ListPageState extends State<ListPage> {
-  List<Map> list = [];
+  Future<void> _saveBudget(double budget, int payDay) async {
+    await _storage.saveBudget(budget, payDay);
+    setState(() {
+      monthBudget = budget;
+      salaryPayDay = payDay;
+    });
+  }
 
-  Future<void> load() async {
-    final prefs = await SharedPreferences.getInstance();
-    final data = prefs.getString('list');
-    if (data != null) {
-      List items = json.decode(data);
-      setState(() {
-        list = List<Map>.from(items);
-      });
+  Future<String> _wholeAnalyze() async {
+    final Map<String, double> typeCost = {};
+    for (final e in expenseList) {
+      typeCost[e.type] = (typeCost[e.type] ?? 0) + e.amount;
     }
+    final prompt =
+        "月度生活费$monthBudget元，已消费$usedMoney元。各类花销：$typeCost。帮我分析哪类开销偏高，给出省钱规划建议";
+    return _api.analyze(prompt);
   }
 
-  @override
-  void initState() {
-    super.initState();
-    load();
+  Future<String> _dayAnalyze(DateTime day) async {
+    final dayRecord =
+        expenseList.where((e) => DateUtils.isSameDay(e.createTime, day)).toList();
+    if (dayRecord.isEmpty) return "当日无消费记录";
+    double daySum = 0;
+    final buf = StringBuffer();
+    for (final item in dayRecord) {
+      daySum += item.amount;
+      buf.write("${item.desc}${item.amount}元 ");
+    }
+    return _api.analyze("今日消费：$buf，合计$daySum元，简短点评并给出消费建议");
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text("账单列表")),
-      body: list.isEmpty
-          ? const Center(child: Text("暂无记录"))
-          : ListView.builder(
-              itemCount: list.length,
-              itemBuilder: (context, i) {
-                final item = list[i];
-                return ListTile(
-                  title: Text("¥${item['money']}"),
-                  subtitle: Text(item['note'] ?? '无备注'),
-                  trailing: Text(item['time'] ?? ''),
-                );
-              },
+    return DefaultTabController(
+      length: 3,
+      child: Scaffold(
+        appBar: AppBar(
+          title: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.wb_twilight, color: _goldLight, size: 26),
+              const SizedBox(width: 10),
+              Text("月华账本"),
+            ],
+          ),
+          bottom: PreferredSize(
+            preferredSize: const Size.fromHeight(48),
+            child: Container(
+              decoration: const BoxDecoration(
+                border: Border(bottom: BorderSide(color: _gold, width: 0.5)),
+              ),
+              child: const TabBar(
+                tabs: [
+                  Tab(text: "记 账"),
+                  Tab(text: "统 计"),
+                  Tab(text: "设 置"),
+                ],
+              ),
             ),
+          ),
+        ),
+        body: TabBarView(children: [
+          AddPage(
+            expenseList: expenseList,
+            monthBudget: monthBudget,
+            usedMoney: usedMoney,
+            selectedType: _selectedType,
+            expenseType: expenseType,
+            onAddExpense: _addExpense,
+            onTypeChanged: (val) => setState(() => _selectedType = val),
+            onAnalyze: _wholeAnalyze,
+          ),
+          StatisticsPage(
+            expenseList: expenseList,
+            monthBudget: monthBudget,
+            usedMoney: usedMoney,
+            expenseType: expenseType,
+            typeColor: typeColor,
+            onDayAnalyze: _dayAnalyze,
+            onDeleteExpense: _deleteExpense,
+          ),
+          SettingsPage(
+            monthBudget: monthBudget,
+            salaryPayDay: salaryPayDay,
+            onSave: _saveBudget,
+          ),
+        ]),
+      ),
     );
   }
 }
