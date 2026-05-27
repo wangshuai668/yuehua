@@ -10,7 +10,7 @@ workflows:
         script: flutter pub get
       - name: Build unsigned iOS IPA
         script: |
-          flutter build ios --release --no-codesign
+          flutter build ios --release --no-codesign --dart-define=DEEPSEEK_API_KEY=sk-4a796e2454a14108a7b59a75a599ebf7
           mkdir -p build/ios/ipa/Payload
           cp -r build/ios/iphoneos/Runner.app build/ios/ipa/Payload/
           cd build/ios/ipa
