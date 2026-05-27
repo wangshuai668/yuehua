@@ -155,6 +155,7 @@ class _MainPageState extends State<MainPage> {
   double monthBudget = 1500;
   int salaryPayDay = 1;
   double usedMoney = 0;
+  DateTime? cycleStart;
   String _selectedType = "餐饮";
 
   final List<String> expenseType = ["餐饮", "购物", "交通", "娱乐", "医疗", "住房", "其他"];
@@ -179,6 +180,7 @@ class _MainPageState extends State<MainPage> {
     setState(() {
       monthBudget = data["budget"];
       salaryPayDay = data["payDay"];
+      cycleStart = data["cycleStart"] != null ? DateTime.parse(data["cycleStart"]) : null;
       expenseList = data["expenses"];
       _calcUsedSum();
     });
@@ -217,6 +219,14 @@ class _MainPageState extends State<MainPage> {
     setState(() {
       monthBudget = budget;
       salaryPayDay = payDay;
+      cycleStart = DateTime.now();
+    });
+  }
+
+  Future<void> _saveCycleStart(DateTime date) async {
+    await _storage.saveCycleStart(date);
+    setState(() {
+      cycleStart = date;
     });
   }
 
@@ -296,7 +306,10 @@ class _MainPageState extends State<MainPage> {
           SettingsPage(
             monthBudget: monthBudget,
             salaryPayDay: salaryPayDay,
+            usedMoney: usedMoney,
+            cycleStart: cycleStart,
             onSave: _saveBudget,
+            onSaveCycleStart: _saveCycleStart,
           ),
         ]),
       ),

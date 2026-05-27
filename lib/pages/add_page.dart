@@ -96,81 +96,87 @@ class _AddPageState extends State<AddPage> {
         ? (widget.usedMoney / widget.monthBudget).clamp(0.0, 1.0)
         : 0.0;
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                children: [
-                  Text(
-                    "本月余存",
-                    style: GoogleFonts.notoSerifSc(
-                      fontSize: 14,
-                      color: _inkDark.withValues(alpha: 0.7),
-                      letterSpacing: 3,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    "${remaining.toStringAsFixed(2)} 文",
-                    style: GoogleFonts.zcoolXiaoWei(
-                      fontSize: 36,
-                      color: remaining < 0 ? _vermilion : _inkBlack,
-                      letterSpacing: 2,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(4),
-                    child: LinearProgressIndicator(
-                      value: ratio,
-                      backgroundColor: _border.withValues(alpha: 0.4),
-                      valueColor: AlwaysStoppedAnimation(
-                        ratio > 0.8 ? _vermilion : _jade,
+    return GestureDetector(
+      onTap: () => FocusScope.of(context).unfocus(),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  children: [
+                    Text(
+                      "本月余存",
+                      style: GoogleFonts.notoSerifSc(
+                        fontSize: 14,
+                        color: _inkDark.withValues(alpha: 0.7),
+                        letterSpacing: 3,
                       ),
-                      minHeight: 4,
                     ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    "已用 ${widget.usedMoney.toStringAsFixed(1)} / 总计 ${widget.monthBudget.toStringAsFixed(0)}",
-                    style: GoogleFonts.notoSerifSc(
-                      fontSize: 12,
-                      color: _inkDark.withValues(alpha: 0.5),
+                    const SizedBox(height: 8),
+                    Text(
+                      "${remaining.toStringAsFixed(2)} 文",
+                      style: GoogleFonts.zcoolXiaoWei(
+                        fontSize: 36,
+                        color: remaining < 0 ? _vermilion : _inkBlack,
+                        letterSpacing: 2,
+                      ),
                     ),
-                  ),
-                ],
+                    const SizedBox(height: 12),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(4),
+                      child: LinearProgressIndicator(
+                        value: ratio,
+                        backgroundColor: _border.withValues(alpha: 0.4),
+                        valueColor: AlwaysStoppedAnimation(
+                          ratio > 0.8 ? _vermilion : _jade,
+                        ),
+                        minHeight: 4,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      "已用 ${widget.usedMoney.toStringAsFixed(1)} / 总计 ${widget.monthBudget.toStringAsFixed(0)}",
+                      style: GoogleFonts.notoSerifSc(
+                        fontSize: 12,
+                        color: _inkDark.withValues(alpha: 0.5),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
-          const SizedBox(height: 24),
-          Text(
-            "— 录入新账 —",
-            textAlign: TextAlign.center,
-            style: GoogleFonts.notoSerifSc(
-              fontSize: 13,
-              color: _inkDark.withValues(alpha: 0.5),
-              letterSpacing: 6,
+            const SizedBox(height: 24),
+            Text(
+              "— 录入新账 —",
+              textAlign: TextAlign.center,
+              style: GoogleFonts.notoSerifSc(
+                fontSize: 13,
+                color: _inkDark.withValues(alpha: 0.5),
+                letterSpacing: 6,
+              ),
             ),
-          ),
-          const SizedBox(height: 16),
-          TextField(
-            controller: _amountCtrl,
-            keyboardType: TextInputType.number,
-            decoration: const InputDecoration(
-              labelText: "消费金额",
-              prefixText: "¥ ",
+            const SizedBox(height: 16),
+            TextField(
+              controller: _amountCtrl,
+              keyboardType: TextInputType.number,
+              textInputAction: TextInputAction.done,
+              onSubmitted: (_) => FocusScope.of(context).unfocus(),
+              decoration: const InputDecoration(
+                labelText: "消费金额",
+                prefixText: "¥ ",
+              ),
             ),
-          ),
-          const SizedBox(height: 16),
-          TextField(
-            controller: _descCtrl,
-            decoration: const InputDecoration(labelText: "消费备注"),
-          ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: _descCtrl,
+              textInputAction: TextInputAction.done,
+              onSubmitted: (_) => FocusScope.of(context).unfocus(),
+              decoration: const InputDecoration(labelText: "消费备注"),
+            ),
           const SizedBox(height: 16),
           DropdownButtonFormField<String>(
             initialValue: widget.selectedType,
@@ -232,6 +238,7 @@ class _AddPageState extends State<AddPage> {
           ),
         ],
       ),
+    ),
     );
   }
 }

@@ -35,4 +35,9 @@ class StorageService {
     await sp.setInt(_keyPayDay, payDay);
     await sp.setString(_keyCycleStart, DateTime.now().toIso8601String());
   }
+
+  Future<void> saveCycleStart(DateTime date) async {
+    final sp = await SharedPreferences.getInstance();
+    await sp.setString(_keyCycleStart, date.toIso8601String());
+  }
 }
