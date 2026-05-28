@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart' show rootBundle;
 
 class ConfigService {
   static String? _cachedKey;
@@ -8,14 +9,18 @@ class ConfigService {
   static String get apiKey {
     if (_cachedKey != null) return _cachedKey!;
 
-    // Priority 1: Environment variable
+    // Priority 1: Environment variable (desktop)
     final envKey = Platform.environment['YUEHUA_API_KEY'];
     if (envKey != null && envKey.isNotEmpty) {
       _cachedKey = envKey;
       return envKey;
     }
 
-    // Priority 2: Config file next to the executable
+    // Priority 2: Config file bundled as asset (mobile & desktop)
+    _cachedKey = _loadKeyFromAsset();
+    if (_cachedKey != null && _cachedKey!.isNotEmpty) return _cachedKey!;
+
+    // Priority 3: Config file next to the executable (desktop fallback)
     try {
       final configPath =
           '${Directory.current.path}${Platform.pathSeparator}config.json';
@@ -29,7 +34,7 @@ class ConfigService {
       }
     } catch (_) {}
 
-    // Priority 3: Hardcoded fallback (development only)
+    // Priority 4: Hardcoded fallback (development only)
     const fallback = String.fromEnvironment('YUEHUA_API_KEY');
     if (fallback.isNotEmpty) {
       _cachedKey = fallback;
@@ -37,6 +42,19 @@ class ConfigService {
     }
 
     return '';
+  }
+
+  static String? _loadKeyFromAsset() {
+    try {
+      final jsonStr = rootBundle.loadString('config.json') as String?;
+      if (jsonStr != null) {
+        final json = jsonDecode(jsonStr);
+        if (json['api_key'] is String && (json['api_key'] as String).isNotEmpty) {
+          return json['api_key'];
+        }
+      }
+    } catch (_) {}
+    return null;
   }
 
   static bool get isAvailable => apiKey.isNotEmpty;
